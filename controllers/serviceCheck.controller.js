@@ -4,6 +4,7 @@ const {
   getExtApiCallStats,
   buildExtApiCallFilters,
 } = require("./becknExt.controller");
+const { buildChannelFilterClause } = require("../utils/stateAccess");
 const {
   SERVICE_CHECKS,
   findServiceForApi,
@@ -151,6 +152,66 @@ async function getToolCallsByService({ startDate, endDate, telemetryState }) {
 }
 
 /**
+ * UI/API interaction counts (ui_interaction_events) for services that declare
+ * `events` in the registry, e.g. AgriStack "Connect" taps. Returns
+ * { [serviceId]: [{ eventName, label, hint, total, sessions }] }.
+ */
+async function getInteractionCountsByService({ startDate, endDate, telemetryState }) {
+  const configured = SERVICE_CHECKS.filter((s) => s.events?.length);
+  const eventNames = [...new Set(configured.flatMap((s) => s.events.map((e) => e.eventName)))];
+  if (eventNames.length === 0) return {};
+
+  const { startTimestamp, endTimestamp } = parseDateRange(startDate, endDate);
+  const queryParams = [eventNames];
+  let paramIndex = 1;
+  let where = "WHERE event_name = ANY($1::text[])";
+
+  const channel = buildChannelFilterClause("channel", telemetryState, queryParams, paramIndex);
+  paramIndex = channel.paramIndex;
+  where += ` AND ${channel.clause}`;
+
+  const eventTime = "COALESCE(event_time, to_timestamp(ets::double precision / 1000.0))";
+  if (startTimestamp !== null) {
+    paramIndex++;
+    where += ` AND ${eventTime} >= to_timestamp($${paramIndex}::double precision / 1000.0)`;
+    queryParams.push(startTimestamp);
+  }
+  if (endTimestamp !== null) {
+    paramIndex++;
+    where += ` AND ${eventTime} <= to_timestamp($${paramIndex}::double precision / 1000.0)`;
+    queryParams.push(endTimestamp);
+  }
+
+  const { rows } = await pool.query(
+    `
+    SELECT event_name,
+           COUNT(*)::int AS total,
+           COUNT(DISTINCT NULLIF(COALESCE(metadata->>'sid', sid), ''))::int AS sessions
+    FROM ui_interaction_events
+    ${where}
+    GROUP BY 1
+    `,
+    queryParams,
+  );
+
+  return Object.fromEntries(
+    configured.map((service) => [
+      service.id,
+      service.events.map((event) => {
+        const row = rows.find((r) => r.event_name === event.eventName);
+        return {
+          eventName: event.eventName,
+          label: event.label,
+          hint: event.hint,
+          total: Number(row?.total || 0),
+          sessions: Number(row?.sessions || 0),
+        };
+      }),
+    ]),
+  );
+}
+
+/**
  * GET /v1/service-check
  * Query: startDate, endDate, service (service id, e.g. "pmkisan")
  */
@@ -178,7 +239,7 @@ const getServiceCheckHandler = async (req, res) => {
         .json({ message: "Start date cannot be after end date" });
     }
 
-    const [stats, toolCalls] = await Promise.all([
+    const [stats, toolCalls, interactions] = await Promise.all([
       getExtApiCallStats({
         startDate,
         endDate,
@@ -189,11 +250,17 @@ const getServiceCheckHandler = async (req, res) => {
         endDate,
         telemetryState: req.telemetryState,
       }),
+      getInteractionCountsByService({
+        startDate,
+        endDate,
+        telemetryState: req.telemetryState,
+      }),
     ]);
 
     let services = groupByService(stats.apis, stats.errorTypes, stats.rejectedTypes).map((s) => ({
       ...s,
       toolCalls: toolCalls[s.id] || 0,
+      events: interactions[s.id] || [],
     }));
     if (serviceId) {
       services = services.filter((s) => s.id === serviceId);
@@ -219,4 +286,5 @@ module.exports = {
   // exported for tests / reuse
   groupByService,
   getToolCallsByService,
+  getInteractionCountsByService,
 };
