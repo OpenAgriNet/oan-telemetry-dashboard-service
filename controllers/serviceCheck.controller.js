@@ -78,6 +78,7 @@ function groupByService(apis, errorTypes, rejectedTypes = []) {
 
   // Configured APIs with no calls in the range still show up, with zeros
   SERVICE_CHECKS.forEach((service) => {
+    if (service.includeConfiguredApiRows === false) return;
     const entry = services.get(service.id);
     Object.entries(service.apis).forEach(([apiService, label]) => {
       if (!entry.apis.some((a) => a.apiService === apiService)) {

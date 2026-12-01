@@ -35,7 +35,9 @@ const SERVICE_CHECKS = [
     id: "agristack",
     label: "AgriStack",
     apiPrefix: "agristack_",
-    apis: {},
+    apis: {
+      agristack_status: "Status",
+    },
     // Counted from ui_interaction_events (OE_INTERACT), shown next to tool calls.
     events: [
       {
@@ -50,8 +52,22 @@ const SERVICE_CHECKS = [
       },
     ],
   },
-  { id: "khc", label: "KHC", apiPrefix: "khc_", apis: {} },
-  { id: "ffs", label: "FFS", apiPrefix: "ffs_", apis: {} },
+  {
+    id: "khc",
+    label: "KHC",
+    apiPrefix: "khc_",
+    apis: {
+      khc_grievance_tree: "Grievance Tree",
+    },
+  },
+  {
+    id: "ffs",
+    label: "FFS",
+    apiPrefix: "ffs_",
+    apis: {
+      ffs_send_otp: "Send OTP",
+    },
+  },
 ];
 
 const LABEL_ACRONYMS = new Set(["otp", "id", "api", "lgd", "khc", "ffs"]);
