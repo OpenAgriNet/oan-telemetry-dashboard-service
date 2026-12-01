@@ -20,17 +20,17 @@ const { groupByService, getToolCallsByService } = loadController("serviceCheck.c
   },
 });
 
-test("AgriStack, KHC and FFS are configured services with acronym-aware API labels", () => {
+test("AgriStack, KHC and FFS expose detailed configured API rows", () => {
   const labels = Object.fromEntries(
-    ["agristack_status", "khc_grievance_tree", "ffs_send_otp"].map((api) => {
+    ["agristack_category_a", "khc_send_otp", "ffs_verify_otp"].map((api) => {
       const service = findServiceForApi(api);
       return [service.id, [service.label, getApiLabel(service, api)]];
     }),
   );
   assert.deepEqual(labels, {
-    agristack: ["AgriStack", "Status"],
-    khc: ["KHC", "Grievance Tree"],
-    ffs: ["FFS", "Send OTP"],
+    agristack: ["AgriStack", "Category A"],
+    khc: ["KHC", "Send OTP"],
+    ffs: ["FFS", "Verify OTP"],
   });
   const ids = groupByService([], []).map((service) => service.id);
   assert.ok(["agristack", "khc", "ffs"].every((id) => ids.includes(id)));
@@ -72,10 +72,10 @@ test("Configured services keep their zero-call API rows", () => {
   const ffs = services.find((service) => service.id === "ffs");
   assert.equal(voice.apis.length, 1);
   assert.equal(pmkisan.apis.length, 7);
-  assert.equal(agristack.apis.length, 1);
-  assert.equal(khc.apis.length, 1);
-  assert.equal(ffs.apis.length, 1);
-  assert.equal(agristack.apis[0].apiService, "agristack_status");
+  assert.equal(agristack.apis.length, 5);
+  assert.equal(khc.apis.length, 6);
+  assert.equal(ffs.apis.length, 6);
+  assert.equal(agristack.apis[0].apiService, "agristack_token");
   assert.equal(khc.apis[0].apiService, "khc_grievance_tree");
   assert.equal(ffs.apis[0].apiService, "ffs_send_otp");
   assert.equal(voice.apis[0].label, "Chat Completions");
