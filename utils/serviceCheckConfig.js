@@ -31,7 +31,25 @@ const SERVICE_CHECKS = [
   },
   // APIs are listed as they report: labels come from the apiService suffix
   // (e.g. ffs_send_otp -> "Send OTP"), so no per-API entries are needed.
-  { id: "agristack", label: "AgriStack", apiPrefix: "agristack_", apis: {} },
+  {
+    id: "agristack",
+    label: "AgriStack",
+    apiPrefix: "agristack_",
+    apis: {},
+    // Counted from ui_interaction_events (OE_INTERACT), shown next to tool calls.
+    events: [
+      {
+        eventName: "agristack_connect_click",
+        label: "Connect clicks",
+        hint: "Times farmers connected with AgriStack",
+      },
+      {
+        eventName: "agristack_redirect_success",
+        label: "Connected",
+        hint: "AgriStack callbacks received after the farmer gave consent",
+      },
+    ],
+  },
   { id: "khc", label: "KHC", apiPrefix: "khc_", apis: {} },
   { id: "ffs", label: "FFS", apiPrefix: "ffs_", apis: {} },
 ];

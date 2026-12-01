@@ -36,6 +36,31 @@ test("AgriStack, KHC and FFS are configured services with acronym-aware API labe
   assert.ok(["agristack", "khc", "ffs"].every((id) => ids.includes(id)));
 });
 
+test("AgriStack connect events are counted per event and filtered by state and date", async () => {
+  const calls = [];
+  const db = { async query(sql, params) {
+    calls.push({ sql, params });
+    return { rows: [
+      { event_name: "agristack_connect_click", total: 12, sessions: 9 },
+      { event_name: "agristack_redirect_success", total: 4, sessions: 4 },
+    ] };
+  } };
+  const controller = loadController("serviceCheck.controller", {
+    "../services/db": db, "./becknExt.controller": {},
+  });
+  const telemetryState = { exactChannels: ["BharatVistaar"], prefixChannels: ["BharatVistaar-"] };
+  const result = await controller.getInteractionCountsByService({
+    startDate: "2026-11-01", endDate: "2026-11-02", telemetryState,
+  });
+  const [clicks, connected] = result.agristack;
+  assert.deepEqual([clicks.eventName, clicks.total, clicks.sessions], ["agristack_connect_click", 12, 9]);
+  assert.deepEqual([connected.eventName, connected.total], ["agristack_redirect_success", 4]);
+  assert.equal(result.khc, undefined);
+  for (const filter of ["FROM ui_interaction_events", "channel", "event_time", "event_name = ANY"]) {
+    assert.ok(calls[0].sql.includes(filter), filter);
+  }
+});
+
 test("Voice is configured alongside PM-KISAN with a zero-call row", () => {
   assert.equal(findServiceForApi("voice_chat_completions").label, "Voice");
   assert.ok(SERVICE_CHECKS.some((service) => service.id === "pmkisan"));
