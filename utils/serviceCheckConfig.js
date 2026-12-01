@@ -29,7 +29,14 @@ const SERVICE_CHECKS = [
       voice_chat_completions: "Chat Completions",
     },
   },
+  // APIs are listed as they report: labels come from the apiService suffix
+  // (e.g. ffs_send_otp -> "Send OTP"), so no per-API entries are needed.
+  { id: "agristack", label: "AgriStack", apiPrefix: "agristack_", apis: {} },
+  { id: "khc", label: "KHC", apiPrefix: "khc_", apis: {} },
+  { id: "ffs", label: "FFS", apiPrefix: "ffs_", apis: {} },
 ];
+
+const LABEL_ACRONYMS = new Set(["otp", "id", "api", "lgd", "khc", "ffs"]);
 
 function findServiceForApi(apiService) {
   const api = String(apiService || "");
@@ -48,7 +55,11 @@ function getApiLabel(service, apiService) {
   return rest
     .split("_")
     .filter(Boolean)
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .map((w) =>
+      LABEL_ACRONYMS.has(w.toLowerCase())
+        ? w.toUpperCase()
+        : w.charAt(0).toUpperCase() + w.slice(1),
+    )
     .join(" ") || apiService;
 }
 

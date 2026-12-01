@@ -4,7 +4,7 @@ const { createRequire } = require("node:module");
 const { resolve } = require("node:path");
 const { test } = require("node:test");
 const vm = require("node:vm");
-const { SERVICE_CHECKS, findServiceForApi } = require("../utils/serviceCheckConfig");
+const { SERVICE_CHECKS, findServiceForApi, getApiLabel } = require("../utils/serviceCheckConfig");
 
 const queries = [];
 const pool = {
@@ -18,6 +18,22 @@ const { groupByService, getToolCallsByService } = loadController("serviceCheck.c
   "./becknExt.controller": {
     buildExtApiCallFilters: () => ({ where: "WHERE channel = $1", queryParams: ["BharatVistaar-voice"] }),
   },
+});
+
+test("AgriStack, KHC and FFS are configured services with acronym-aware API labels", () => {
+  const labels = Object.fromEntries(
+    ["agristack_status", "khc_grievance_tree", "ffs_send_otp"].map((api) => {
+      const service = findServiceForApi(api);
+      return [service.id, [service.label, getApiLabel(service, api)]];
+    }),
+  );
+  assert.deepEqual(labels, {
+    agristack: ["AgriStack", "Status"],
+    khc: ["KHC", "Grievance Tree"],
+    ffs: ["FFS", "Send OTP"],
+  });
+  const ids = groupByService([], []).map((service) => service.id);
+  assert.ok(["agristack", "khc", "ffs"].every((id) => ids.includes(id)));
 });
 
 test("Voice is configured alongside PM-KISAN with a zero-call row", () => {
