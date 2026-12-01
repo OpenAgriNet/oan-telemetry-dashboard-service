@@ -35,7 +35,13 @@ const SERVICE_CHECKS = [
     id: "agristack",
     label: "AgriStack",
     apiPrefix: "agristack_",
-    apis: {},
+    apis: {
+      agristack_token: "Token",
+      agristack_category_a: "Category A",
+      agristack_category_b: "Category B",
+      agristack_category_c: "Category C",
+      agristack_status: "Status",
+    },
     // Counted from ui_interaction_events (OE_INTERACT), shown next to tool calls.
     events: [
       {
@@ -50,8 +56,32 @@ const SERVICE_CHECKS = [
       },
     ],
   },
-  { id: "khc", label: "KHC", apiPrefix: "khc_", apis: {} },
-  { id: "ffs", label: "FFS", apiPrefix: "ffs_", apis: {} },
+  {
+    id: "khc",
+    label: "KHC",
+    apiPrefix: "khc_",
+    apis: {
+      khc_grievance_tree: "Grievance Tree",
+      khc_send_otp: "Send OTP",
+      khc_verify_otp: "Verify OTP",
+      khc_check_status_send_otp: "Check Status Send OTP",
+      khc_check_status_verify_otp: "Check Status Verify OTP",
+      khc_register_grievance: "Register Grievance",
+    },
+  },
+  {
+    id: "ffs",
+    label: "FFS",
+    apiPrefix: "ffs_",
+    apis: {
+      ffs_send_otp: "Send OTP",
+      ffs_verify_otp: "Verify OTP",
+      ffs_get_context: "Get Context",
+      ffs_get_entitlement: "Get Entitlement",
+      ffs_find_shops: "Find Shops",
+      ffs_create_booking: "Create Booking",
+    },
+  },
 ];
 
 const LABEL_ACRONYMS = new Set(["otp", "id", "api", "lgd", "khc", "ffs"]);

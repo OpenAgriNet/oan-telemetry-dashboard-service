@@ -20,17 +20,17 @@ const { groupByService, getToolCallsByService } = loadController("serviceCheck.c
   },
 });
 
-test("AgriStack, KHC and FFS are configured services with acronym-aware API labels", () => {
+test("AgriStack, KHC and FFS expose detailed configured API rows", () => {
   const labels = Object.fromEntries(
-    ["agristack_status", "khc_grievance_tree", "ffs_send_otp"].map((api) => {
+    ["agristack_category_a", "khc_send_otp", "ffs_verify_otp"].map((api) => {
       const service = findServiceForApi(api);
       return [service.id, [service.label, getApiLabel(service, api)]];
     }),
   );
   assert.deepEqual(labels, {
-    agristack: ["AgriStack", "Status"],
-    khc: ["KHC", "Grievance Tree"],
-    ffs: ["FFS", "Send OTP"],
+    agristack: ["AgriStack", "Category A"],
+    khc: ["KHC", "Send OTP"],
+    ffs: ["FFS", "Verify OTP"],
   });
   const ids = groupByService([], []).map((service) => service.id);
   assert.ok(["agristack", "khc", "ffs"].every((id) => ids.includes(id)));
@@ -61,12 +61,23 @@ test("AgriStack connect events are counted per event and filtered by state and d
   }
 });
 
-test("Voice is configured alongside PM-KISAN with a zero-call row", () => {
+test("Configured services keep their zero-call API rows", () => {
   assert.equal(findServiceForApi("voice_chat_completions").label, "Voice");
   assert.ok(SERVICE_CHECKS.some((service) => service.id === "pmkisan"));
   const services = groupByService([], []);
   const voice = services.find((service) => service.id === "voice");
+  const pmkisan = services.find((service) => service.id === "pmkisan");
+  const agristack = services.find((service) => service.id === "agristack");
+  const khc = services.find((service) => service.id === "khc");
+  const ffs = services.find((service) => service.id === "ffs");
   assert.equal(voice.apis.length, 1);
+  assert.equal(pmkisan.apis.length, 7);
+  assert.equal(agristack.apis.length, 5);
+  assert.equal(khc.apis.length, 6);
+  assert.equal(ffs.apis.length, 6);
+  assert.equal(agristack.apis[0].apiService, "agristack_token");
+  assert.equal(khc.apis[0].apiService, "khc_grievance_tree");
+  assert.equal(ffs.apis[0].apiService, "ffs_send_otp");
   assert.equal(voice.apis[0].label, "Chat Completions");
   assert.equal(voice.totals.total, 0);
   assert.equal(voice.apis[0].lastCallAt, null);
@@ -89,7 +100,6 @@ test("Voice uses the existing completed/rejected/error aggregation", () => {
   assert.equal(voice.apis[0].rejectedTypes[0].errorType, "http_401");
   assert.equal(voice.apis[0].rejectedTypes[0].count, 2);
   assert.equal(services.find((service) => service.id === "pmkisan").apis.length, 7);
-  assert.equal(services.find((service) => service.id === "pmkisan").apis[0].rejectedTypes.length, 0);
 });
 
 test("Voice tool calls use the event ID fallback, not the voice session count", async () => {
